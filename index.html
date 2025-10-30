@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Регистрация / Anmeldung – Рождественское собрание</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(160deg, #fff8f8, #f3f8ff);
+      padding: 32px;
+      display: flex;
+      justify-content: center;
+    }
+    .card {
+      background: white;
+      padding: 24px 32px;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 520px;
+    }
+    h2 {
+      text-align: center;
+      color: #c41e3a;
+    }
+    label {
+      display: block;
+      margin-top: 14px;
+      font-weight: 500;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 6px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+      font-size: 15px;
+    }
+    button {
+      margin-top: 20px;
+      width: 100%;
+      background: #c41e3a;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover { background: #b41a34; }
+    .success { color: green; margin-top: 14px; text-align: center; }
+    .error { color: red; margin-top: 14px; text-align: center; }
+    .hint { font-size: 12px; color: #555; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>🎄 Регистрация / Anmeldung</h2>
+    <p style="text-align:center;">Подростковое рождественское собрание / Weihnachts-Treffen für Jugendliche</p>
+
+    <form id="regForm">
+      <label>Имя / Name
+        <input name="Имя" placeholder="Иван / Max Mustermann" required />
+      </label>
+
+      <label>Возраст / Alter
+        <input name="Возраст" type="number" min="10" max="25" required />
+      </label>
+
+      <label>Контакт / Kontakt (телефон или соцсеть)
+        <input name="Контакт" placeholder="+49 171 1234567" required />
+        <div class="hint">Только немецкий номер: +49 или 0...</div>
+      </label>
+
+      <label>Город / Stadt
+        <input name="Город" placeholder="Москва / Berlin" />
+      </label>
+
+      <label>Придёшь с другом? / Kommst du mit einem Freund?
+        <select name="Приведу друга">
+          <option value="Нет / Nein">Нет / Nein</option>
+          <option value="Да / Ja">Да / Ja</option>
+        </select>
+      </label>
+
+      <label>Аллергии / Allergien
+        <textarea name="Аллергии" placeholder="Если есть / Falls vorhanden"></textarea>
+      </label>
+
+      <label>Комментарий / Kommentar
+        <textarea name="Комментарий"></textarea>
+      </label>
+
+      <button type="submit">Отправить / Absenden</button>
+    </form>
+
+    <div id="result"></div>
+  </div>
+
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzrNV3I9wZhMYQuCyzLQMCXxodYsbRuw1_z6Uv0oGkC3rkVt-Jncx0_KCymieVeZvJjGg/exec';
+
+document.getElementById('regForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const fd = new FormData(form);
+  const data = {};
+  fd.forEach((v, k) => data[k] = v);
+
+  // Проверка немецкого номера
+  const phone = data['Контакт'];
+  const phonePattern = /^(?:\+49|0)\d{5,14}$/; // +49... или 0...
+  if(!phonePattern.test(phone.replace(/\s+/g,''))) {
+    document.getElementById('result').innerHTML = '<div class="error">Неверный номер / Ungültige Telefonnummer</div>';
+    return;
+  }
+
+  try {
+    const resp = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+
+    const result = await resp.json();
+
+    if (result.status === 'success') {
+      document.getElementById('result').innerHTML = '<div class="success">✅ Спасибо! Ваша регистрация принята / Vielen Dank! Ihre Anmeldung ist eingegangen.</div>';
+      form.reset();
+    } else {
+      document.getElementById('result').innerHTML = '<div class="error">Ошибка: ' + (result.message || 'неизвестная') + '</div>';
+    }
+  } catch (err) {
+    document.getElementById('result').innerHTML = '<div class="error">Ошибка сети / Netzwerkfehler: ' + err + '</div>';
+  }
+});
+</script>
+</body>
+</html>
